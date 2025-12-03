@@ -1,4 +1,3 @@
-
 import sqlite3
 import hashlib
 import os
@@ -7,6 +6,10 @@ from datetime import datetime
 class Database:
     def __init__(self, db_name="database/campus_lost_found.db"):
         self.db_name = db_name
+        # Create database directory if it doesn't exist
+        db_dir = os.path.dirname(self.db_name)
+        if db_dir and not os.path.exists(db_dir):
+            os.makedirs(db_dir)
         self.init_db()
     
     def get_connection(self):
@@ -122,7 +125,7 @@ class Database:
         conn.close()
         return item_id
     
-    def get_all_items(self, item_type=None, status='Active'):
+    def get_all_items(self, item_type=None, status='active'):
         """Get all items with optional filtering"""
         conn = self.get_connection()
         cursor = conn.cursor()
@@ -238,3 +241,27 @@ class Database:
         cursor.execute('UPDATE messages SET is_read = TRUE WHERE id = ?', (message_id,))
         conn.commit()
         conn.close()
+    
+    # User management operations
+    def get_all_users(self):
+        """Get all users"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        cursor.execute('SELECT id, username, role, email, created_at FROM users ORDER BY created_at DESC')
+        users = cursor.fetchall()
+        conn.close()
+        return users
+    
+    def delete_user(self, user_id):
+        """Delete a user"""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute('DELETE FROM users WHERE id = ?', (user_id,))
+            conn.commit()
+            success = cursor.rowcount > 0
+            conn.close()
+            return success
+        except sqlite3.IntegrityError:
+            conn.close()
+            return False
